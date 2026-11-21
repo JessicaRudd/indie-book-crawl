@@ -8,7 +8,7 @@ export const OFFICIAL_CRAWL_POPUP = {
   eyebrow: 'Annual November Event',
   title: 'Atlanta Indie Bookshop Crawl',
   description:
-    'Hosted by Brave + Kind Bookshop with 38 other Atlanta-area independent bookstores leading up to Small Business Saturday. Pick up a passport at any participating shop, collect stamps for December discounts, and visit all stops to enter the raffle.',
+    'Hosted by Brave + Kind Bookshop with 39 other Atlanta-area independent bookstores leading up to Small Business Saturday. Pick up a passport at any participating shop, collect stamps for December discounts, and visit all stops to enter the raffle.',
   linkLabel: 'Visit atlantaindiebookshopcrawl.com',
   linkUrl: 'https://www.atlantaindiebookshopcrawl.com/',
 };
@@ -780,12 +780,12 @@ export const BOOKSTORES = [
     address: '717 Edgewood Ave SE, Atlanta, GA 30307',
     website: 'https://www.longstorybooks.com',
     instagram: '@LongStoryBooks',
-    hours: 'Coming Soon (opening Fall 2026; book vending machine open at Krog Street Market)',
+    hours: 'See website / Instagram for hours (plus book vending machine at Krog Street Market)',
     description:
-      'Upcoming Inman Park independent neighborhood bookstore and cafe inside a historic home, offering fiction, nonfiction, staff picks, and community events.',
+      'Inman Park independent neighborhood bookstore and cafe inside a historic home, offering fiction, nonfiction, staff picks, and community events.',
     coords: { lat: 33.7562, lng: -84.3642 },
-    isOpen: false,
-    isOfficialCrawl: false,
+    isOpen: true,
+    isOfficialCrawl: true,
     defaultSelected: false,
   },
 ];
