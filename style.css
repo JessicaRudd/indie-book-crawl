@@ -845,6 +845,12 @@ input[type='checkbox']:focus-visible {
   color: #fffdf8;
 }
 
+.itinerary-action-btn.is-copied {
+  background-color: var(--accent-sage);
+  border-color: var(--accent-sage);
+  color: #fffdf8;
+}
+
 .save-route-row {
   display: flex;
   gap: 6px;

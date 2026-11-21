@@ -1471,6 +1471,7 @@ function getDefaultCrawlName(orderedStores) {
 function buildShareableRouteUrl(orderedStoreIds, travelMode) {
   const url = new URL(window.location.href);
   url.search = '';
+  url.hash = '';
   url.searchParams.set('stops', orderedStoreIds.join(','));
   url.searchParams.set('mode', travelMode);
   if (state.selectedOrigin.label) {
@@ -1480,8 +1481,11 @@ function buildShareableRouteUrl(orderedStoreIds, travelMode) {
     url.searchParams.set('lat', state.selectedOrigin.coords.lat.toFixed(6));
     url.searchParams.set('lng', state.selectedOrigin.coords.lng.toFixed(6));
   }
-  if (dom.departureTime.value) {
+  if (dom.departureTime?.value) {
     url.searchParams.set('time', dom.departureTime.value);
+  }
+  if (state.officialCrawlOnly) {
+    url.searchParams.set('official', '1');
   }
   return url.toString();
 }
@@ -1803,14 +1807,26 @@ function applyRouteParamsFromUrl() {
 
   state.selectedStoreIds = [...new Set(parsedStops)];
 
-  const mode = params.get('mode');
-  if (mode === 'DRIVING' || mode === 'TRANSIT' || mode === 'BICYCLING') {
-    setSelectedTravelMode(mode);
+  if (params.get('official') === '1' && dom.officialCrawlOnly) {
+    dom.officialCrawlOnly.checked = true;
+    state.officialCrawlOnly = true;
   }
 
+  const mode = params.get('mode');
+  const activeMode =
+    mode === 'DRIVING' || mode === 'TRANSIT' || mode === 'BICYCLING' ? mode : 'DRIVING';
+  setSelectedTravelMode(activeMode);
+
   const time = params.get('time');
-  if (time) {
+  let appliedValidTime = false;
+  if (time && dom.departureTime) {
     dom.departureTime.value = time;
+    if (validateDepartureDate(activeMode).valid) {
+      appliedValidTime = true;
+    }
+  }
+  if (!appliedValidTime && dom.departureTime) {
+    dom.departureTime.value = formatLocalDateTimeInput(new Date(Date.now() + 2 * 60 * 1000));
   }
 
   const originLabel = params.get('origin');
@@ -1973,8 +1989,10 @@ function renderItinerary(routePlan, travelMode) {
 
   const shareBtn = document.createElement('button');
   shareBtn.type = 'button';
+  shareBtn.id = 'share-route-btn';
   shareBtn.className = 'itinerary-action-btn';
-  shareBtn.innerHTML = `
+  shareBtn.setAttribute('aria-label', 'Share route link (copies deep-linked URL to clipboard)');
+  const shareIconSvg = `
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="18" cy="5" r="3"></circle>
       <circle cx="6" cy="12" r="3"></circle>
@@ -1982,8 +2000,15 @@ function renderItinerary(routePlan, travelMode) {
       <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
       <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
     </svg>
-    <span>Share Link</span>
   `;
+  const copiedIconSvg = `
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+  `;
+  shareBtn.innerHTML = `${shareIconSvg}<span>Share</span>`;
+
+  let shareResetTimer = null;
   shareBtn.addEventListener('click', async () => {
     const shareUrl = buildShareableRouteUrl(
       routePlan.orderedStores.map((s) => s.id),
@@ -1991,29 +2016,24 @@ function renderItinerary(routePlan, travelMode) {
     );
     saveFormRow.hidden = true;
 
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: 'Atlanta Indie Bookshop Crawl Route',
-          text: `Bookshop crawl route (${routePlan.orderedStores.length} stops · ${formatDurationMs(routePlan.totalDurationMs)})`,
-          url: shareUrl,
-        });
-        feedbackEl.hidden = false;
-        feedbackEl.textContent = 'Route link shared.';
-        shareFallbackInput.hidden = true;
-        return;
-      } catch (err) {
-        if (err?.name === 'AbortError') return;
-      }
-    }
-
     const copied = await copyTextToClipboard(shareUrl);
     feedbackEl.hidden = false;
+
     if (copied) {
-      feedbackEl.textContent = 'Shareable route link copied to clipboard.';
+      shareBtn.classList.add('is-copied');
+      shareBtn.innerHTML = `${copiedIconSvg}<span>Copied!</span>`;
+      feedbackEl.textContent =
+        'Deep-linked route URL copied to clipboard! Share it with friends to load your exact crawl.';
       shareFallbackInput.hidden = true;
+      announceChecklistStatus('Route share link copied to clipboard.');
+
+      window.clearTimeout(shareResetTimer);
+      shareResetTimer = window.setTimeout(() => {
+        shareBtn.classList.remove('is-copied');
+        shareBtn.innerHTML = `${shareIconSvg}<span>Share</span>`;
+      }, 2200);
     } else {
-      feedbackEl.textContent = 'Copy this shareable route link:';
+      feedbackEl.textContent = 'Copy this deep-linked route URL to share with friends:';
       shareFallbackInput.value = shareUrl;
       shareFallbackInput.hidden = false;
       shareFallbackInput.focus();
